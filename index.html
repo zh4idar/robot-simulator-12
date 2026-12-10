@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="kk"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Автономды робот навигациясы: симулятор (12-нұсқа)</title>
+<meta name="claude:search" content="Мобильді робот маршрутын жоспарлау симуляторы. Қараңғы көк тақырыпты сайт: Dijkstra, A* және D* Lite алгоритмдері бір картада салыстырылады, уақыт сырғытпасы, графиктер, көрсеткіштер кестесі, теория және робот моделі беттері бар. Робот 3D стильде салынған, Three.js нақты 3D көрінісі бар (камераны айналдыруға болады), ультрадыбыс сенсоры серво үстінде айналып, толқын жібереді және эхо қайтады. Path planning simulator dashboard.">
+<style>
+:root{--bg:#0b0f1a;--hd:#1e40d8;--cd:#121a2e;--ln:#223058;--tx:#eaf0ff;--mu:#8ea0c8;--ac:#3b5bff;--in:#0a0e1a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#eef1f8;--cd:#fff;--ln:#cdd6ee;--tx:#111a33;--mu:#566188;--in:#f4f6fc}}
+:root[data-theme="light"]{--bg:#eef1f8;--cd:#fff;--ln:#cdd6ee;--tx:#111a33;--mu:#566188;--in:#f4f6fc}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,"Segoe UI",Roboto,sans-serif}
+header{background:var(--hd);color:#fff;padding:18px 16px 8px}h1{margin:0 0 10px;font-size:24px;line-height:1.2}
+nav{display:flex;flex-wrap:wrap;gap:4px 18px}nav button{background:none;border:0;color:#fff;font:700 16px inherit;padding:8px 4px;opacity:.75;border-bottom:3px solid transparent;cursor:pointer}nav button.on{opacity:1;border-color:#fff}
+main{max-width:980px;margin:0 auto;padding:14px 12px 40px}.tab{display:none}.tab.on{display:block}
+.cd{background:var(--cd);border:1px solid var(--ln);border-radius:14px;padding:14px;margin-bottom:12px}
+.g4{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-bottom:12px}
+.sc{background:var(--cd);border:2px solid var(--ln);border-radius:14px;padding:12px;cursor:pointer;color:var(--tx);text-align:left;font:inherit}.sc.on{border-color:var(--ac)}.sc b{display:block}.sc span{color:var(--mu);font-size:14px}
+#w{position:relative}canvas{width:100%;display:block;border-radius:12px;border:1px solid var(--ln)}
+#hud{background:#0a0e1a;color:#eaf0ff;border:1px solid #223058;border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.55;margin-bottom:10px}
+.ct{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}
+button.p{background:var(--ac);color:#fff;border:0;border-radius:10px;font:700 18px inherit;width:56px;height:46px;cursor:pointer}button.q{background:var(--in);color:var(--tx);border:1px solid var(--ln);border-radius:10px;height:46px;padding:0 14px;font:inherit;cursor:pointer}
+input[type=range]{flex:1;min-width:140px}select,input[type=number]{background:var(--in);color:var(--tx);border:1px solid var(--ln);border-radius:10px;height:46px;padding:0 10px;font:inherit}
+.lg label{display:inline-flex;align-items:center;gap:6px;margin-right:14px}.lg i{display:inline-block;width:26px;height:4px;border-radius:2px}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:8px 6px;border-bottom:1px solid var(--ln);text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}th{color:var(--mu)}.w{overflow-x:auto}
+h2{font-size:19px;margin:0 0 8px}h3{font-size:17px;margin:0 0 6px}.mu{color:var(--mu);font-size:14px}.f{background:var(--in);border-radius:10px;padding:10px 12px;margin:8px 0;font-family:Cambria,Georgia,serif;font-size:18px;overflow-x:auto;white-space:nowrap}
+canvas#cv.ed{touch-action:none;cursor:crosshair}.q.on{background:var(--ac);border-color:var(--ac);color:#fff}#ed{margin:0 0 10px}
+</style></head><body>
+<header><h1>Автономды робот навигациясы: симулятор</h1><nav id="nv"><button class="on" data-t="a">Симуляциялар</button><button data-t="b">Нақты робот</button><button data-t="c">Эксперимент</button><button data-t="d">Теория</button><button data-t="e">Робот моделі</button><button data-t="f">Код</button></nav></header>
+<main>
+<section class="tab on" id="a">
+<div class="g4"><button class="sc on" data-s="0"><b>1. Статикалық карта</b><span>Қабырғалар мен дөңгелек кедергілер</span></button><button class="sc" data-s="1"><b>2. Тығыз орта</b><span>Көп қабырға, тар өткел</span></button><button class="sc" data-s="2"><b>3. Өзгермелі карта</b><span>Жолда жаңа кедергі пайда болады</span></button><button class="sc" data-s="3"><b>4. Қозғалатын кедергілер</b><span>Жылжымалы кедергі және қайта жоспарлау</span></button><button class="sc" data-s="4"><b>5. Өз картам</b><span>Кедергіні өзің қоясың</span></button></div>
+<div class="cd"><h3>Бастапқы параметрлер</h3><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px"><label class="mu">Бастау x, м<input type="number" id="sx" value="0.63" step="0.25" min="0.1" max="4.9" style="width:100%"></label><label class="mu">Бастау y, м<input type="number" id="sy" value="0.63" step="0.25" min="0.1" max="3.9" style="width:100%"></label><label class="mu">Мақсат x, м<input type="number" id="gx" value="4.63" step="0.25" min="0.1" max="4.9" style="width:100%"></label><label class="mu">Мақсат y, м<input type="number" id="gy" value="3.63" step="0.25" min="0.1" max="3.9" style="width:100%"></label><label class="mu">Жылдамдық V, м/с<input type="number" id="pv" value="0.2" step="0.05" min="0.05" max="1" style="width:100%"></label><label class="mu">Сенсор қашықтығы, м<input type="number" id="pr" value="2" step="0.5" min="0.5" max="4" style="width:100%"></label><label class="mu">Қауіпсіз радиус, м<input type="number" id="pc" value="0.17" step="0.01" min="0.05" max="0.24" style="width:100%"></label><label class="mu">Сенсор шуы σ, см<input type="number" id="ps" value="0" step="1" min="0" max="10" style="width:100%"></label><label class="mu">Эхо жоғалту, %<input type="number" id="pd" value="0" step="5" min="0" max="50" style="width:100%"></label><label class="mu">A* салмағы w<input type="number" id="pw" value="1" step="0.5" min="1" max="5" style="width:100%"></label></div><div class="ct"><button class="q on" id="ap">Қолдану</button><button class="q" id="ad">Бастапқыға қайту</button><span class="mu" id="pmsg"></span></div></div>
+<div class="cd"><div id="hud"></div><div id="ed" class="ct" style="display:none"><button class="q on" data-tl="w">▭ Қабырға</button><button class="q" data-tl="c">● Дөңгелек</button><button class="q" data-tl="s">■ Шаршы</button><button class="q" data-tl="x">⌫ Өшіру</button><button class="q" id="cp">S1 көшіру</button><button class="q" id="clr">Тазалау</button><span class="mu" id="em">Картаға бас немесе сүйре: қабырға ұзындығы, дөңгелек радиусы сүйреген қашықтыққа тең. Робот жүріп жатқанда қоссаң, кедергі сол сәтте пайда болады (қызыл).</span></div><canvas id="cv" width="660" height="520"></canvas><canvas id="c3" width="660" height="520" style="display:none;touch-action:none;cursor:grab"></canvas>
+<div class="ct"><button class="p" id="pl">▶</button><button class="q" id="rs">⟲</button><button class="q" id="v3b">🧊 3D</button><select id="cm" style="display:none"><option value="free">Еркін камера</option><option value="chase">Робот соңынан</option><option value="top">Үстінен</option></select><input type="range" id="sl" min="0" max="1" step="0.1" value="0"></div>
+<div class="ct"><span id="tl" class="mu">0.0 / 0.0 с</span><select id="sp"><option>1</option><option>2</option><option selected>4</option><option>8</option></select><span class="mu">× жылдамдық</span></div>
+<div class="ct lg"><label><input type="checkbox" data-a="dj" checked><i style="background:#ff8a3d"></i>Dijkstra</label><label><input type="checkbox" data-a="as" checked><i style="background:#6f86ff"></i>A*</label><label><input type="checkbox" data-a="dl" checked><i style="background:#2ed39a"></i>D* Lite</label><label><input type="checkbox" data-a="tr" checked>Нақты кедергілер</label><label><input type="checkbox" data-a="ex">Қаралған түйіндер</label><label><input type="checkbox" data-a="us" checked>Ультрадыбыс толқыны</label><label><input type="checkbox" data-a="pt" checked>Эхо нүктелері</label></div>
+<p class="mu">Робот картаны алдын ала білмейді. Басында 360° сканерлейді, содан кейін жүріп бара жатып алдыңғы конуспен (±40°, 2 м) сканерлейді. Қою көк ұяшықтар: сенсор тапқан кедергі. Жасыл-көгілдір ұяшықтар: бос деп танылған аймақ. Сұр фигуралар: нақты кедергілер (қабырға, дөңгелек, шаршы). Сары: қозғалатын, қызыл: жолда пайда болған кедергі. Тырнақшадағы мәндер: кедергіге дейінгі қашықтық, м. Үзік сызық: жоспарланған жол. Ұяшық 0.25 м, карта 5×4 м. Көгілдір жел: ультрадыбыс сигналы (±15°) шығады, кедергіге тиіп, қызғылт-сары эхо болып қайтады; сары нүктелер: эхо тапқан контур. Қашықтық d = c·t/2, c = 343 м/с.</p>
+<div class="ct"><span class="mu">Seed</span><input type="number" id="sd" value="1" min="1" style="width:100px"><button class="q" id="go">Есептеу</button></div></div>
+<div class="cd w"><h2>Көрсеткіштер</h2><table id="tb"></table></div>
+<div class="cd"><h3>Қаралған түйін саны (жинақталған)</h3><canvas id="c1" width="600" height="240"></canvas></div>
+<div class="cd"><h3>Жоспарлау уақыты tₚ, мс (жинақталған)</h3><canvas id="c2" width="600" height="240"></canvas></div>
+</section>
+<section class="tab" id="b"><div class="cd"><h2>Нақты робот (ESP32 прототипі)</h2><svg viewBox="0 0 420 250" style="width:100%;height:auto;background:var(--in);border:1px solid var(--ln);border-radius:12px" role="img" aria-label="Нақты роботтың бүйірден көрінісі"><ellipse cx="210" cy="208" rx="190" ry="8" fill="#000" opacity=".25"/><line x1="10" y1="203" x2="410" y2="203" stroke="#566188" stroke-width="1.5"/><rect x="386" y="110" width="24" height="93" fill="#8c98b4"/><rect x="195" y="150" width="80" height="16" rx="3" fill="#2a2f45" stroke="#566188"/><rect x="203" y="154" width="28" height="8" rx="2" fill="#e7edff" opacity=".8"/><rect x="240" y="154" width="28" height="8" rx="2" fill="#e7edff" opacity=".8"/><rect x="86" y="150" width="8" height="14" fill="#9aa6c8"/><circle cx="90" cy="172" r="9" fill="#cfd6ea" stroke="#566188"/><rect x="70" y="140" width="236" height="10" rx="3" fill="#3b5bff" opacity=".9" stroke="#8fa2ff"/><rect x="110" y="116" width="50" height="24" rx="2" fill="#c0392b"/><rect x="118" y="108" width="34" height="10" fill="#222"/><rect x="170" y="124" width="60" height="16" rx="2" fill="#161616" stroke="#444"/><rect x="196" y="126" width="28" height="12" fill="#cfd6e6"/><rect x="174" y="127" width="14" height="3" fill="#d9b24c"/><rect x="238" y="126" width="26" height="14" rx="2" fill="#2f7be0"/><rect x="268" y="129" width="18" height="11" rx="1.5" fill="#6b4fd6"/><circle cx="277" cy="134.5" r="2" fill="#d9d4ff"/><circle cx="150" cy="175" r="28" fill="#10131f" stroke="#4a5478" stroke-width="3"/><circle cx="150" cy="175" r="11" fill="#8a94b8"/><path d="M150 150v50M125 175h50M132 157l36 36M168 157l-36 36" stroke="#566188" stroke-width="2"/><rect x="176" y="166" width="12" height="20" rx="2" fill="#1f9d6a"/><rect x="290" y="118" width="24" height="22" rx="2" fill="#2e6bff"/><circle cx="314" cy="128" r="4" fill="#eaf0ff"/><rect x="316" y="94" width="7" height="34" rx="1" fill="#16327a"/><rect x="323" y="100" width="14" height="22" rx="3" fill="#d5dcf0"/><ellipse cx="337" cy="111" rx="3" ry="8" fill="#2a2f45"/><path d="M348 94a22 22 0 0 1 0 34M360 86a38 38 0 0 1 0 50M372 78a54 54 0 0 1 0 66" fill="none" stroke="#5adcff" stroke-width="2.5" stroke-linecap="round" opacity=".8"/><g font="bold 11px system-ui" text-anchor="middle" fill="#0b0f1a"><g fill="#ff8a3d"><circle cx="150" cy="222" r="9"/><circle cx="78" cy="130" r="9"/><circle cx="235" cy="184" r="9"/><circle cx="135" cy="98" r="9"/><circle cx="200" cy="112" r="9"/><circle cx="251" cy="112" r="9"/><circle cx="301" cy="104" r="9"/><circle cx="330" cy="82" r="9"/><circle cx="60" cy="188" r="9"/><circle cx="190" cy="200" r="9"/><circle cx="277" cy="112" r="9"/></g><text x="150" y="226">1</text><text x="78" y="134">2</text><text x="235" y="188">3</text><text x="135" y="102">4</text><text x="200" y="116">5</text><text x="251" y="116">6</text><text x="301" y="108">7</text><text x="330" y="86">8</text><text x="60" y="192">9</text><text x="190" y="204">10</text><text x="277" y="116">11</text></g></svg><p class="mu">Бүйірден көрінісі (сызба, нақты фото емес): 1 доңғалақ + TT мотор · 2 акрил шассий · 3 батарея 2×18650 · 4 L298N · 5 ESP32 DevKit · 6 DC-DC (5 В) · 7 SG90 серво · 8 HC-SR04 (көгілдір: дыбыс толқыны) · 9 тірек шар · 10 LM393 энкодер · 11 MPU6050 (IMU, гироскоп). Өлшемі шамамен 20×15×12 см.</p><p>Жұмыс циклі: <b>сканерлеу → карта → жоспарлау → қозғалыс → қайта жоспарлау</b>. Карта ESP32 жадында 20×16 массив ретінде сақталады. Робот бір ұяшыққа жүреді, энкодер қашықтықты, гироскоп бұрылыс бұрышын өлшейді.</p><ul><li>HC-SR04 ультрадыбыс сенсоры серво үстінде тұрады: тұрған жерде 360° сканерлейді, жүріп бара жатып ±40° секторды айналдырады.</li><li>Әр өлшем картаға түседі: сәуле өткен ұяшық бос, сәуле тиген ұяшық кедергі.</li><li>D* Lite тек өзгерген түйіндерді жаңартады, A* және Dijkstra басынан қайта есептейді.</li><li>L, tₚ, Tₘ және кедергіге дейінгі қашықтық Serial Monitor-ға шығады.</li></ul><p class="mu">Bluetooth арқылы басқару осы нұсқада жоқ. Оны келесі кезеңде қосуға болады.</p></div></section>
+<section class="tab" id="c"><div class="cd w"><h2>Эксперимент: симуляция мен нақты робот</h2><table id="et"></table><div class="ct"><button class="q" id="bt">R_s есептеу (10 seed)</button><span class="mu">S1–S4, әр алгоритм, seed…seed+9</span></div><div class="w"><table id="bs"></table></div><p class="mu">Соңғы бағанды нақты роботпен өлшеп толтырыңыз. Симуляция мәндері жоғарыдағы seed бойынша есептеледі.</p></div></section>
+<section class="tab" id="d"><div class="cd"><h2>Алгоритмдер теориясы</h2><h3>Dijkstra және A*</h3><div class="f">g(n′) = g(n) + c(n, n′),  f(n) = g(n) + h(n)</div><div class="f">h = max(Δx, Δy) + (√2 − 1)·min(Δx, Δy)</div><p class="mu">Dijkstra: h = 0. A*: h мақсатқа дейінгі қашықтықты асырып бағаламаса, маршрут оңтайлы.</p><h3>D* Lite</h3><div class="f">rhs(u) = min[ c(u, s′) + g(s′) ]</div><div class="f">key(u) = [ min(g, rhs) + h(s, u) + k_m ; min(g, rhs) ]</div><p class="mu">Іздеу мақсаттан басталады. Карта өзгерсе, тек әсер етілген түйіндер жаңарады, k_m робот қозғалғанда кілттерді түзетеді.</p><h3>Occupancy Grid</h3><div class="f">l(c) ← l(c) + l_hit (сәуле тисе),  l(c) ← l(c) − l_free (сәуле өтсе)</div><p class="mu">l(c) > 0.6 болса ұяшық кедергі деп саналады. Белгісіз аймақ жоспарлауда бос деп алынады (free-space assumption), сондықтан жаңа кедергі көрінгенде маршрут қайта есептеледі.</p><h3>Сенсор моделі</h3><div class="f">d̃ = d + N(0, σ²),  d ≤ R_G;  эхо жоғалу ықтималдығы p</div><h3>Бағалау көрсеткіштері</h3><div class="f">L = Σ √((x_i+1 − x_i)² + (y_i+1 − y_i)²)</div><div class="f">e_g = √((x_g − x_f)² + (y_g − y_f)²)</div><div class="f">d_min = min d_i,  R_s = N_succ / N_total · 100%</div><div class="f">E = P₀·T_m + P_м·T_қозғ,  P₀ = 1.2 Вт, P_м = 2.5 Вт</div><p class="mu">N_c: робот орталығынан кедергіге дейінгі қашықтық 0.12 м-ден аз болған қадамдар саны. R_s: мақсатқа соқтығыссыз жеткен сынақтар үлесі. P₀ мен P_м: бағалық мәндер, нақты роботта өлшеп нақтылаңыз.</p></div></section>
+<section class="tab" id="f"><div class="cd"><h2>Бастапқы код</h2><p class="mu">Түсіндірмелері бар JavaScript коды. Өз файлыңызға көшіріп, HTML ішіне &lt;script&gt; ретінде салыңыз.</p><div class="ct"><button class="q" id="cc">Көшіру</button><span class="mu" id="cs"></span></div><pre id="src" style="overflow:auto;max-height:520px;background:var(--in);padding:10px;border-radius:10px;font-size:12px;line-height:1.4"></pre></div></section>
+<section class="tab" id="e"><div class="cd"><h2>Робот моделі</h2><h3>Кинематикалық модель (дифференциалды жетек)</h3><div class="f">ẋ = v cos θ,  ẏ = v sin θ,  θ̇ = ω</div><div class="f">v = r(ω_R + ω_L)/2,  ω = r(ω_R − ω_L)/b</div><h3>Ультрадыбыс қашықтық өлшеу</h3><div class="f">d = c · t_echo / 2,  c ≈ 343 м/с</div><h3>Энкодер одометриясы</h3><div class="f">Δs = (Δs_R + Δs_L)/2,  Δθ = (Δs_R − Δs_L)/b</div><div class="f">x_k+1 = x_k + Δs cos(θ_k + Δθ/2)</div><div class="w"><table><tr><th>Компонент</th><th>Қызметі</th><th>ESP32 пині (ұсыныс)</th></tr><tr><td>ESP32 DevKit</td><td>Басқару, Wi-Fi/Bluetooth</td><td>—</td></tr><tr><td>L298N</td><td>Қозғалтқыш драйвері</td><td>25, 26, 27, 14</td></tr><tr><td>2 × LM393</td><td>Энкодер</td><td>34, 35</td></tr><tr><td>HC-SR04</td><td>Кедергіге дейінгі қашықтық (эхо уақыты)</td><td>5 (Trig), 18 (Echo)</td></tr><tr><td>MPU6050</td><td>Гироскоп/IMU: бағдар бұрышы θ (I²C)</td><td>21 (SDA), 22 (SCL)</td></tr><tr><td>SG90</td><td>Сенсорды бұру (сканерлеу)</td><td>19</td></tr></table></div></div></section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/* ====================================================================
+   Автономды робот навигациясы: симулятор (12-нұсқа)
+   Dijkstra, A*, D* Lite · торлық карта 20×16 (ұяшық 0.25 м)
+   Құрылымы: E: алгоритмдер мен симуляция | U: визуализация | 3D | параметрлер
+   Іске қосу: HTML файлын браузерде ашыңыз (3D үшін Three.js r128 керек, интернет)
+   ==================================================================== */
+/*E*/
+/* ПАРАМЕТРЛЕР (панельден өзгереді): V робот жылдамдығы м/с, RG сенсор қашықтығы м, RC қауіпсіз радиус м,
+   SIG сенсор шуы σ (м), DROP эхо жоғалту ықтималдығы, HW A* эвристика салмағы w */
+let V=.2,RG=2,RC=.17,SIG=0,DROP=0,HW=1;
+const RB=.12; /* робот корпусының радиусы: соқтығысу шарты */
+const NX=20,NY=16,NC=NX*NY,CELL=.25,S2=Math.SQRT2,PI=Math.PI,$=i=>typeof document==='undefined'?0:document.getElementById(i);
+/* 8 бағытты көрші (диагональ √2 құны) */
+const D8=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+const NAME={dj:'Dijkstra',as:'A*',dl:'D* Lite'},COL={dj:'#ff8a3d',as:'#6f86ff',dl:'#2ed39a'},AL=['dj','as','dl'];
+/* Seed бойынша кездейсоқ сан генераторы (LCG): тәжірибе қайталанады */
+const rng=s=>()=>(s=(s*1664525+1013904223)>>>0)/4294967296;
+let S=2*NX+2,G=14*NX+18;const cxm=c=>(c%NX+.5)*CELL,cym=c=>((c/NX|0)+.5)*CELL,cellOf=(x,y)=>(y/CELL|0)*NX+(x/CELL|0);
+/* Октальды эвристика h = max(Δx,Δy) + (√2−1)·min(Δx,Δy) */
+const hO=(a,b)=>{const dx=Math.abs(a%NX-b%NX),dy=Math.abs((a/NX|0)-(b/NX|0));return Math.max(dx,dy)+(S2-1)*Math.min(dx,dy)};
+/* Көршілер тізімі (кедергі мен диагональмен қабырға кесуді өткізбейді) */
+function nb(c,B){const x=c%NX,y=c/NX|0,r=[];for(const[dx,dy]of D8){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=NX||ny>=NY)continue;const v=ny*NX+nx;if(B[v]||(dx&&dy&&(B[y*NX+nx]||B[ny*NX+x])))continue;r.push([v,dx&&dy?S2:1])}return r}
+/* Dijkstra (wH=0) және A* (wH=HW): жалпы іздеу; exp: қаралған түйіндер */
+function astar(s,g,B,wH,exp){const gc=new Float64Array(NC).fill(Infinity),par=new Int16Array(NC).fill(-1),cl=new Uint8Array(NC);gc[s]=0;const open=[s];let n=0;
+ while(open.length){let bi=0,bf=Infinity;for(let i=0;i<open.length;i++){const c=open[i],f=gc[c]+wH*hO(c,g);if(f<bf){bf=f;bi=i}}
+  const c=open.splice(bi,1)[0];if(cl[c])continue;cl[c]=1;n++;exp[c]=1;
+  if(c===g){const p=[];for(let k=g;k!==-1;k=par[k])p.push(k);return{path:p.reverse(),n}}
+  for(const[v,w]of nb(c,B)){if(cl[v])continue;const ng=gc[c]+w;if(ng<gc[v]){gc[v]=ng;par[v]=c;open.push(v)}}}
+ return{path:null,n}}
+const lt=(a,b)=>a[0]<b[0]||(a[0]===b[0]&&a[1]<b[1]);
+/* D* Lite: мақсаттан кері іздеу; g, rhs, key, k_m; карта өзгерсе тек әсер етілген түйіндер жаңарады */
+class DL{constructor(s,g,B,exp){this.s=s;this.g0=g;this.B=B;this.exp=exp;this.km=0;this.ls=s;this.n=0;this.G=new Float64Array(NC).fill(Infinity);this.R=new Float64Array(NC).fill(Infinity);this.U=new Map();this.R[g]=0;this.ins(g)}
+ key(u){const m=Math.min(this.G[u],this.R[u]);return[m+hO(this.s,u)+this.km,m]}
+ ins(u){this.U.set(u,this.key(u))}
+ top(){let bu=-1,bk=null;for(const[u,k]of this.U)if(!bk||lt(k,bk)){bk=k;bu=u}return[bu,bk]}
+ upd(u){if(u!==this.g0){let m=Infinity;if(!this.B[u])for(const[v,w]of nb(u,this.B))m=Math.min(m,w+this.G[v]);this.R[u]=m}this.U.delete(u);if(this.G[u]!==this.R[u])this.ins(u)}
+ solve(){for(;;){const[u,k]=this.top();if(u<0||!(lt(k,this.key(this.s))||this.R[this.s]!==this.G[this.s]))break;const kn=this.key(u);
+  if(lt(k,kn))this.U.set(u,kn);
+  else if(this.G[u]>this.R[u]){this.G[u]=this.R[u];this.U.delete(u);this.n++;this.exp[u]=1;for(const[v]of nb(u,this.B))this.upd(v)}
+  else{this.G[u]=Infinity;this.n++;this.upd(u);for(const[v]of nb(u,this.B))this.upd(v)}}}
+ changes(cs){this.km+=hO(this.ls,this.s);this.ls=this.s;const q=new Set();for(const c of cs){q.add(c);for(const[v]of nb(c,this.B))q.add(v)}q.forEach(u=>this.upd(u));this.solve()}
+ path(){if(this.G[this.s]===Infinity)return null;const p=[this.s];let c=this.s,i=0;while(c!==this.g0&&i++<999){let b=-1,bv=Infinity;for(const[v,w]of nb(c,this.B)){const t=w+this.G[v];if(t<bv){bv=t;b=v}}if(b<0)return null;p.push(b);c=b}return p}}
+/* Сенсор шуы: d̃ = d + N(0,σ²) және эхо жоғалу; бір орында бірдей шу (алгоритмдер үшін ортақ деректер) */
+function noisy(r,px,py,an,sv){if(!(SIG||DROP)||r.hit<0)return r;
+ const q=rng((sv*7919+((an*1000)|0)*31+13)>>>0);q();q();const u1=Math.max(1e-6,q()),u2=q();
+ if(q()<DROP)return{...r,hit:-1,wall:0,d:RG,x:px+Math.cos(an)*RG,y:py+Math.sin(an)*RG};
+ const d=Math.max(.05,Math.min(RG,r.d+Math.sqrt(-2*Math.log(u1))*Math.cos(2*PI*u2)*SIG));return{...r,d,x:px+Math.cos(an)*d,y:py+Math.sin(an)*d}}
+/* Фигуралар геометриясы: inS нүкте ішінде ме, dS нүктеден шетіне дейінгі қашықтық */
+const inS=(x,y,o)=>o.k==='r'?x>=o.x&&x<=o.x+o.w&&y>=o.y&&y<=o.y+o.h:Math.hypot(x-o.x,y-o.y)<=o.r;
+const dS=(x,y,o)=>o.k==='r'?Math.hypot(Math.max(o.x-x,0,x-o.x-o.w),Math.max(o.y-y,0,y-o.y-o.h)):Math.max(0,Math.hypot(x-o.x,y-o.y)-o.r);
+/* Нақты (робот білмейтін) картаның RC радиусымен кеңейтілген торы */
+const trueB=sh=>{const B=new Uint8Array(NC);for(let c=0;c<NC;c++)B[c]=sh.some(o=>dS(cxm(c),cym(c),o)<RC)?1:0;return B};
+/* Ультрадыбыс сәулесі (ray casting): RG дейін қадамдап, кедергіге тиген қашықтықты қайтарады */
+function cast(px,py,a,sh){const dx=Math.cos(a),dy=Math.sin(a),fr=[];let last=-1;
+ for(let s=.04;s<=RG;s+=.04){const x=px+dx*s,y=py+dy*s;if(x<0||y<0||x>=NX*CELL||y>=NY*CELL)return{d:s,fr,hit:-1,wall:1,x,y,hx:x,hy:y};
+  if(sh.some(o=>inS(x,y,o)))return{d:s,fr,hit:cellOf(x,y),x,y,hx:x,hy:y};const c=cellOf(x,y);if(c!==last){fr.push(c);last=c}}
+ return{d:RG,fr,hit:-1,x:px+dx*RG,y:py+dy*RG}}
+/* Сценарийлер: S1 статикалық, S2 тығыз, S3 өзгермелі, S4 қозғалатын, S5 өз картам */
+const DEFS=[
+ [{k:'r',x:1.4,y:0,w:.2,h:2.2},{k:'r',x:2.3,y:1.8,w:.2,h:2.2},{k:'c',x:3.6,y:.9,r:.4},{k:'r',x:3.1,y:2.7,w:1.1,h:.15},{k:'r',x:.6,y:3.0,w:.5,h:.5},{k:'c',x:2.9,y:3.4,r:.3}],
+ [{k:'r',x:1.1,y:0,w:.2,h:1.6},{k:'r',x:1.1,y:2.6,w:.2,h:1.4},{k:'c',x:2.1,y:.9,r:.35},{k:'c',x:2.2,y:2.8,r:.35},{k:'c',x:3.0,y:1.8,r:.4},{k:'r',x:3.6,y:0,w:.2,h:1.2},{k:'r',x:3.6,y:2.7,w:.2,h:1.3},{k:'c',x:4.3,y:1.7,r:.3},{k:'r',x:1.9,y:1.9,w:.5,h:.15}],
+ null,null];
+DEFS[2]=[...DEFS[0],{k:'c',x:3.3,y:1.7,r:.35,t0:22}];
+DEFS[3]=[...DEFS[0],{k:'c',r:.25,mv:[3.0,.6,3.0,2.3,.25]},{k:'c',r:.2,mv:[2.8,3.4,4.3,3.4,.3]}];
+const USER=[];DEFS[4]=USER;
+function at0(o,t){if(!o.mv)return o;const[x1,y1,x2,y2,v]=o.mv,L=Math.hypot(x2-x1,y2-y1);let d=(v*t)%(2*L);if(d>L)d=2*L-d;const f=d/L;return{...o,x:x1+(x2-x1)*f,y:y1+(y2-y1)*f}}
+/* Seed бойынша әлемді жасайды (шеңберлер аздап ығысады); жол бар екенін тексереді */
+function worldFor(sc,seed){let W;for(let k=0;k<80;k++){const r=rng(seed*131+k*7919+1),d=DEFS[sc].map(o=>sc!==4&&o.k==='c'&&!o.mv&&!o.t0?{...o,x:o.x+(r()-.5)*.2,y:o.y+(r()-.5)*.2}:o);
+ W=t=>d.filter(o=>!o.t0||t>=o.t0).map(o=>at0(o,t));const B=trueB(d.filter(o=>!o.mv&&!o.t0));if(!B[S]&&!B[G]&&astar(S,G,B,1,new Uint8Array(NC)).path)return W}return W}
+/* НЕГІЗГІ СИМУЛЯЦИЯ: сканерлеу → карта (log-odds) → жоспарлау → қозғалыс → қайта жоспарлау. Көрсеткіштер: L, tₚ, Tₘ, d_min, N_c, E, e_g */
+function run(a,W){const L=new Float32Array(NC),seen=new Uint8Array(NC),exp=new Uint8Array(NC),R=[];
+ let t=0,pos=S,th=Math.atan2(cym(G)-cym(S),cxm(G)-cxm(S)),n=0,tp=0,rep=0,Ld=0,state='360° сканерлеу',rays=[],B=new Uint8Array(NC),dl=null,p=null,pi=0,ok=false,wt=0,Nc=0,dmin=Infinity,Tmov=0;
+ const clr=(x,y,tt)=>{let m=Math.min(x,y,NX*CELL-x,NY*CELL-y);for(const o of W(tt))m=Math.min(m,dS(x,y,o));return m};dmin=clr(cxm(S),cym(S),0);
+ const gp=()=>a==='dl'?dl.path():p?p.slice(pi):null;
+ /* Сенсор өлшемі: бос ұяшықтар l−, кедергі ұяшықтар l+ (Occupancy Grid) */
+function sense(full){const sh=W(t),px=cxm(pos),py=cym(pos),as=[],hits=new Set(),fr=new Set();
+  if(full)for(let i=0;i<36;i++)as.push(th+i*PI/18);else for(let i=-4;i<=4;i++)as.push(th+i*PI/18);
+  rays=as.map(an=>{const r=noisy(cast(px,py,an,sh),px,py,an,pos);r.fr.forEach(c=>fr.add(c));if(r.hit>=0){const hx=r.x,hy=r.y;for(let c=0;c<NC;c++)if(Math.hypot(cxm(c)-hx,cym(c)-hy)<RC)hits.add(c)}return{a:an,d:r.d,x:r.x,y:r.y,h:r.hit>=0||r.wall?1:0}});
+  fr.forEach(c=>{seen[c]=1;if(!hits.has(c))L[c]=Math.max(-2,L[c]-.35)});hits.forEach(c=>{seen[c]=1;L[c]=Math.min(1.8,L[c]+1.2)})}
+ /* Белгілі карта: l(c)>0.6 болса кедергі */
+function mkB(){const N2=new Uint8Array(NC);for(let c=0;c<NC;c++)if(L[c]>.6)N2[c]=1;N2[pos]=0;N2[G]=0;return N2}
+ /* A* пен Dijkstra қайта жоспарлау */
+function plan(){const r=astar(pos,G,B,a==='as'?HW:0,exp);n+=r.n;p=r.path;pi=0}
+ /* Карта өзгерді ме? Жол кедергіге тисе қайта жоспарлайды */
+function upd(){const Bn=mkB(),ch=[];for(let c=0;c<NC;c++)if(Bn[c]!==B[c])ch.push(c);if(!ch.length)return false;
+  const pth=gp()||[],hit=ch.some(c=>Bn[c]&&pth.includes(c));B.set(Bn);const t0=performance.now();
+  if(a==='dl'){dl.s=pos;dl.changes(ch);n=dl.n;if(hit)rep++}else if(hit||!p){plan();if(hit)rep++}tp+=performance.now()-t0;return hit}
+ /* Үш сәулелік көрсеткіш (алдыңғы, сол, оң) HUD үшін */
+function rd(){const sh=W(t),px=cxm(pos),py=cym(pos),o={};[['f',0],['l',PI/6],['r',-PI/6]].forEach(([k,da])=>{const r=cast(px,py,th+da,sh);o[k]={d:r.d,h:r.hit>=0||r.wall?1:0,x:r.x,y:r.y}});return o}
+ /* Әр қадамның күйін жазады (ойнату үшін) */
+function snap(){R.push({t,pos,th,L:L.slice(),seen:seen.slice(),exp:exp.slice(),rays,state,rd:rd(),path:gp(),n,tp,rep,Ld,Nc,dmin,Tmov})}
+ sense(true);B=mkB();let t0=performance.now();if(a==='dl'){dl=new DL(pos,G,B,exp);dl.solve();n=dl.n}else plan();tp+=performance.now()-t0;snap();t=4;state='жолмен жүру';snap();
+ for(let it=0;it<600&&pos!==G;it++){const pth=gp();
+  if(!pth||pth.length<2){state='күту';t+=1;sense(true);upd();if(a!=='dl'&&!p){const q0=performance.now();plan();tp+=performance.now()-q0}snap();if(++wt>40)break;continue}
+  const nx=pth[1];
+  if(trueB(W(t))[nx]){L[nx]=1.8;seen[nx]=1;state='қайта жоспарлау';upd();t+=.5;snap();continue}
+  const x0=cxm(pos),y0=cym(pos),x1=cxm(nx),y1=cym(nx),d=Math.hypot(x1-x0,y1-y0),na=Math.atan2(y1-y0,x1-x0),da=Math.abs(((na-th+3*PI)%(2*PI))-PI);
+  const tm0=t,dt=d/V+da/1.6;let col=false;for(let k=1;k<=4;k++){const f=k/4,m=clr(x0+(x1-x0)*f,y0+(y1-y0)*f,tm0+dt*f);if(m<dmin)dmin=m;if(m<RB)col=true}if(col)Nc++;Tmov+=dt;
+  t+=dt;Ld+=d;th=na;pos=nx;if(a==='dl')dl.s=pos;else pi++;
+  sense(false);const hit=upd();state=hit?'қайта жоспарлау':'жолмен жүру';if(hit)t+=.5;snap()}
+ ok=pos===G;return{R,res:{L:Ld,tp,Tm:t,n,rep,eg:Math.hypot(cxm(pos)-cxm(G),cym(pos)-cym(G)),ok,dmin,Nc,E:1.2*t+2.5*Tmov}}}
+/* ВИЗУАЛИЗАЦИЯ ЖӘНЕ ИНТЕРФЕЙС (2D canvas) */
+/*U*/
+const PM=120,OX=44,OY=10,X=x=>OX+x*PM,Y=y=>OY+(4-y)*PM,SN=['S1: статикалық карта','S2: тығыз орта','S3: өзгермелі карта','S4: қозғалатын кедергілер','S5: өз картам'];
+let sc=0,seed=1,data,WF,T=1,t=0,play=false,spd=4,last=0;const show={dj:1,as:1,dl:1,tr:1,ex:0,us:1,pt:1};
+/* Уақыт t кезіндегі робот күйін интерполяциялайды */
+function at(a){const R=data[a].R;let k=0;while(k+1<R.length&&R[k+1].t<=t)k++;const r=R[k],n=R[k+1];let f=0;if(n&&n.t>r.t)f=Math.min(1,(t-r.t)/(n.t-r.t));const x0=cxm(r.pos),y0=cym(r.pos),x1=n?cxm(n.pos):x0,y1=n?cym(n.pos):y0;return{k,r,f,th:f>0&&n?n.th:r.th,mx:x0+(x1-x0)*f,my:y0+(y1-y0)*f}}
+function shp(g,o){g.fillStyle=o.t0?'rgba(255,90,77,.7)':o.mv?'rgba(255,194,61,.85)':'rgba(140,152,180,.85)';g.beginPath();if(o.k==='r')g.rect(X(o.x),Y(o.y+o.h),o.w*PM,o.h*PM);else g.arc(X(o.x),Y(o.y),o.r*PM,0,7);g.fill()}
+function tag(g,x,y,s){g.font='bold 13px system-ui';const w=g.measureText(s).width+10;x=Math.min(Math.max(x,OX),660-w-2);g.fillStyle='rgba(10,14,26,.88)';g.strokeStyle='#8ea0c8';g.lineWidth=1;g.beginPath();g.roundRect(x,y-10,w,20,6);g.fill();g.stroke();g.fillStyle='#fff';g.fillText(s,x+5,y+5)}
+
+/* Ультрадыбыс анимациясы және робот 2D моделі */
+const PINGS=[];let lh='',lc=-1;
+function sonar(g,x,y,a,sh,tn){const r=cast(x,y,a,sh),d=r.d,hit=r.hit>=0||r.wall,x0=X(x),y0=Y(y),sp=.26,now=performance.now();
+ if(show.pt){if(hit&&(!PINGS.length||now-PINGS[PINGS.length-1].b>90)){PINGS.push({x:r.x,y:r.y,b:now});if(PINGS.length>400)PINGS.shift()}
+  for(const p of PINGS){const k=1-(now-p.b)/2500;if(k<=0)continue;g.fillStyle=`rgba(255,170,60,${k*.9})`;g.beginPath();g.arc(X(p.x),Y(p.y),2.5+k*1.5,0,7);g.fill()}}
+ if(!show.us)return;g.save();g.beginPath();g.moveTo(x0,y0);g.arc(x0,y0,d*PM,-(a+sp),-(a-sp));g.closePath();
+ const gr=g.createRadialGradient(x0,y0,0,x0,y0,Math.max(d*PM,1));gr.addColorStop(0,'rgba(90,220,255,.35)');gr.addColorStop(1,'rgba(90,220,255,.06)');g.fillStyle=gr;g.fill();g.strokeStyle='rgba(120,230,255,.5)';g.lineWidth=1;g.stroke();
+ const u=(tn*.8)%2;
+ if(u<1){for(let k=0;k<3;k++){const p=u*d*PM-k*10;if(p<=2)continue;g.strokeStyle=`rgba(140,235,255,${(1-u)*(1-k*.3)})`;g.lineWidth=2.2;g.beginPath();g.arc(x0,y0,p,-(a+sp),-(a-sp));g.stroke()}}
+ else if(hit){const w=u-1;for(let k=0;k<3;k++){const p=(1-w)*d*PM+k*8;if(p>d*PM)continue;g.strokeStyle=`rgba(255,175,60,${(1-w)*(1-k*.3)})`;g.lineWidth=2.2;g.beginPath();g.arc(x0,y0,p,-(a+sp),-(a-sp));g.stroke()}
+  if(w<.3){g.strokeStyle=`rgba(255,200,90,${1-w/.3})`;g.lineWidth=2;g.beginPath();g.arc(X(r.x),Y(r.y),4+w*60,0,7);g.stroke()}}
+ g.restore()}
+function robot(g,s,sh,foc){const th=s.th,col=COL[s.a],tn=performance.now()/1000,h=s.r.state[0]==='3'?t/4*2*PI:.7*Math.sin(tn*4);
+ if(foc)sonar(g,s.mx+Math.cos(th)*.115,s.my+Math.sin(th)*.115,th+h,sh,tn);
+ const ph=(s.mx*Math.cos(th)+s.my*Math.sin(th))*PM*.9;
+ g.save();g.translate(X(s.mx),Y(s.my));g.rotate(-th);g.scale(1.15,1.15);
+ g.shadowColor='rgba(0,0,0,.7)';g.shadowBlur=7;g.shadowOffsetX=3;g.shadowOffsetY=4;g.fillStyle='#0f1322';g.beginPath();g.roundRect(-14,-10,26,20,5);g.fill();g.shadowColor='transparent';
+ for(const c of[-13,13]){g.fillStyle='#10131f';g.beginPath();g.roundRect(-10,c-3.5,20,7,2.5);g.fill();g.save();g.clip();g.strokeStyle='#4a5478';g.lineWidth=1.2;for(let x=-12+((ph%4)+4)%4;x<12;x+=4){g.beginPath();g.moveTo(x,c-4);g.lineTo(x,c+4);g.stroke()}g.restore();g.fillStyle='#8a94b8';g.beginPath();g.arc(0,c,1.8,0,7);g.fill()}
+ const gr=g.createLinearGradient(0,-10,0,10);gr.addColorStop(0,col);gr.addColorStop(1,'#141a33');g.fillStyle=gr;g.beginPath();g.roundRect(-14,-10,26,20,5);g.fill();g.strokeStyle='rgba(255,255,255,.75)';g.lineWidth=1;g.stroke();
+ g.fillStyle='#1d2646';g.beginPath();g.roundRect(-11,-7,17,14,3);g.fill();
+ g.fillStyle='#0f6b48';g.fillRect(-9,-5,9,10);g.fillStyle='#111';g.fillRect(-7,-3,5,6);g.fillStyle='#d9b24c';for(let i=0;i<4;i++){g.fillRect(-9+i*2.4,-5.8,1,.9);g.fillRect(-9+i*2.4,4.9,1,.9)}
+ g.fillStyle=Math.sin(tn*6)>0?'#3dff9a':'#0b3a25';g.beginPath();g.arc(-1.5,3.5,1,0,7);g.fill();
+ g.fillStyle='#e7edff';g.fillRect(2,-4.5,3.5,9);g.fillStyle='#9aa6c8';g.beginPath();g.arc(-12,0,2.2,0,7);g.fill();
+ g.fillStyle='#2e6bff';g.beginPath();g.roundRect(8,-3.5,5,7,1.5);g.fill();
+ g.save();g.translate(12,0);g.rotate(-h);g.fillStyle='#16327a';g.fillRect(-1.5,-8.5,3.5,17);
+ for(const c of[-4.6,4.6]){g.fillStyle='#d5dcf0';g.beginPath();g.arc(2,c,3.3,0,7);g.fill();g.fillStyle='#2a2f45';g.beginPath();g.arc(2,c,1.9,0,7);g.fill()}
+ g.restore();g.restore()}
+/* 3D КӨРІНІС (Three.js): робот, ортаның моделі, сенсор конусы */
+let v3=0,T3=null;
+const la=(a,b,k)=>a+((((b-a+PI)%(2*PI))+2*PI)%(2*PI)-PI)*k,hh=s=>s.r.state[0]==='3'?t/4*2*PI:.7*Math.sin(performance.now()/1000*4);
+function mkRobot(col){const M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.45,metalness:.35},o||{})),g=new THREE.Group(),B=(a,b,c)=>new THREE.BoxGeometry(a,b,c),
+ ad=(geo,m,x,y,z,p)=>{const k=new THREE.Mesh(geo,m);k.position.set(x,y,z);k.castShadow=true;(p||g).add(k);return k};
+ ad(B(.3,.05,.2),M(col),0,.07,0);ad(B(.22,.025,.15),M(0x1d2646),-.02,.105,0);ad(B(.09,.012,.08),M(0x0f6b48),-.07,.1285,0);ad(B(.035,.01,.035),M(0x111111),-.07,.139,0);ad(B(.06,.03,.08),M(0xe7edff),.04,.1325,0);ad(B(.026,.008,.03),M(0x6b4fd6),-.0075,.1265,0);
+ const led=ad(new THREE.SphereGeometry(.007,8,8),M(0x3dff9a,{emissive:0x3dff9a,emissiveIntensity:1}),-.04,.14,.03);
+ ad(new THREE.SphereGeometry(.02,12,10),M(0x9aa6c8),-.13,.022,0);
+ const wh=[-1,1].map(q=>{const w=new THREE.Group();w.position.set(0,.045,q*.115);ad(new THREE.CylinderGeometry(.045,.045,.03,24).rotateX(PI/2),M(0x10131f,{roughness:.9}),0,0,0,w);ad(B(.08,.012,.034),M(0x8a94b8),0,0,0,w);ad(B(.012,.08,.034),M(0x8a94b8),0,0,0,w);g.add(w);return w});
+ ad(B(.035,.04,.045),M(0x2e6bff),.15,.095,0);
+ const hd=new THREE.Group();hd.position.set(.155,.13,0);g.add(hd);ad(B(.012,.032,.1),M(0x16327a),0,0,0,hd);
+ for(const z of[-.027,.027]){ad(new THREE.CylinderGeometry(.017,.017,.02,16).rotateZ(PI/2),M(0xd5dcf0,{metalness:.7}),.014,0,z,hd);ad(new THREE.CylinderGeometry(.01,.01,.006,12).rotateZ(PI/2),M(0x2a2f45),.025,0,z,hd)}
+ return{g,hd,wh,led}}
+/* 3D сахнаны бір рет құрады: жарық, еден, қабырға, робот, толқындар */
+function init3d(){const c=$('c3'),r=new THREE.WebGLRenderer({canvas:c,antialias:true});r.setPixelRatio(Math.min(window.devicePixelRatio||1,2));r.setSize(660,520,false);r.shadowMap.enabled=true;
+ const sc=new THREE.Scene();sc.background=new THREE.Color(0x0b1226);sc.fog=new THREE.Fog(0x0b1226,8,16);const cam=new THREE.PerspectiveCamera(48,660/520,.05,40);
+ sc.add(new THREE.HemisphereLight(0xb0c0ff,0x151a30,.95));const dl=new THREE.DirectionalLight(0xffffff,.85);dl.position.set(4.5,5,1);dl.target.position.set(2.5,0,-2);dl.castShadow=true;dl.shadow.mapSize.set(1024,1024);Object.assign(dl.shadow.camera,{left:-4,right:4,top:4,bottom:-4,near:.5,far:14});sc.add(dl);sc.add(dl.target);
+ const fc=document.createElement('canvas');fc.width=640;fc.height=512;const ft=new THREE.CanvasTexture(fc),fl=new THREE.Mesh(new THREE.PlaneGeometry(5,4).rotateX(-PI/2),new THREE.MeshStandardMaterial({map:ft,roughness:.9}));fl.position.set(2.5,0,-2);fl.receiveShadow=true;sc.add(fl);
+ const wm=new THREE.MeshStandardMaterial({color:0x8a94b0,roughness:.6});[[2.5,-.025,5.1,.05],[2.5,-4.025,5.1,.05],[-.025,-2,.05,4],[5.025,-2,.05,4]].forEach(([x,z,w,d])=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,.14,d),wm);m.position.set(x,.07,z);m.castShadow=true;m.receiveShadow=true;sc.add(m)});
+ const ring=(x,y,col,r0,r1)=>{const m=new THREE.Mesh(new THREE.RingGeometry(r0,r1,40).rotateX(-PI/2),new THREE.MeshBasicMaterial({color:col,side:2}));m.position.set(x,.006,-y);sc.add(m);return m};
+ const mS=ring(cxm(S),cym(S),0xffffff,.1,.12),mG=ring(cxm(G),cym(G),0xff5a4d,.14,.17);
+ const gx=cxm(G),gy=cym(G),pl=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,.4,8),new THREE.MeshStandardMaterial({color:0xdddddd}));pl.position.set(gx,.2,-gy);pl.castShadow=true;sc.add(pl);const fg=new THREE.Mesh(new THREE.BoxGeometry(.14,.09,.005),new THREE.MeshStandardMaterial({color:0xff5a4d}));fg.position.set(gx+.07,.35,-gy);sc.add(fg);
+ const ln=(n,col,op)=>{const gm=new THREE.BufferGeometry();gm.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*3),3));gm.setDrawRange(0,0);const l=new THREE.Line(gm,new THREE.LineBasicMaterial({color:col,transparent:true,opacity:op}));l.frustumCulled=false;sc.add(l);return l};
+ const rb={},tr={},pp={};AL.forEach(a=>{rb[a]=mkRobot(COL[a]);sc.add(rb[a].g);tr[a]=ln(900,COL[a],1);pp[a]=ln(400,COL[a],.5)});
+ const cone=new THREE.Mesh(new THREE.ConeGeometry(1,1,24,1,true).rotateZ(PI/2).translate(.5,0,0),new THREE.MeshBasicMaterial({color:0x5adcff,transparent:true,opacity:.13,side:2,depthWrite:false}));sc.add(cone);
+ const wv=[0,1,2].map(()=>{const m=new THREE.Mesh(new THREE.SphereGeometry(1,16,6,0,2*PI,0,.27).rotateZ(-PI/2),new THREE.MeshBasicMaterial({transparent:true,side:2,depthWrite:false}));sc.add(m);return m});
+ const hit=new THREE.Mesh(new THREE.SphereGeometry(.022,12,10),new THREE.MeshBasicMaterial({color:0xffc85a}));sc.add(hit);
+ const fr=new THREE.Mesh(new THREE.RingGeometry(.9,1,32).rotateX(-PI/2),new THREE.MeshBasicMaterial({color:0xffc85a,transparent:true,side:2,depthWrite:false}));sc.add(fr);
+ const rl=ln(2,0xffffff,.8),lcv=document.createElement('canvas');lcv.width=160;lcv.height=52;const lt3=new THREE.CanvasTexture(lcv),lb=new THREE.Sprite(new THREE.SpriteMaterial({map:lt3,depthTest:false}));lb.scale.set(.36,.117,1);sc.add(lb);
+ const pg=new THREE.InstancedMesh(new THREE.SphereGeometry(.018,8,6),new THREE.MeshBasicMaterial({color:0xffaa3c}),300);pg.frustumCulled=false;sc.add(pg);
+ const zoom=k=>{const S=T3.st;if($('cm').value==='chase')S.dc=Math.max(.5,Math.min(4,S.dc*k));else S.d=Math.max(2,Math.min(12,S.d*k))},ps=new Map();let pd=0;
+ c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);ps.set(e.pointerId,[e.clientX,e.clientY]);pd=0};
+ c.onpointermove=e=>{if(!ps.has(e.pointerId))return;const o=ps.get(e.pointerId),n=[e.clientX,e.clientY];ps.set(e.pointerId,n);const S=T3.st;
+  if(ps.size===2){const q=[...ps.values()],dd=Math.hypot(q[0][0]-q[1][0],q[0][1]-q[1][1]);if(pd)zoom(pd/dd);pd=dd;return}
+  if($('cm').value==='chase')S.azo-=(n[0]-o[0])*.008;else S.az-=(n[0]-o[0])*.008;S.el=Math.max(.12,Math.min(1.5,S.el+(n[1]-o[1])*.006))};
+ c.onpointerup=c.onpointercancel=e=>{ps.delete(e.pointerId);pd=0};c.onwheel=e=>{e.preventDefault();zoom(1+e.deltaY*.001)};
+ T3={mk:[mS,mG,pl,fg],r,sc,cam,fc,ft,rb,tr,pp,cone,wv,hit,fr,rl,lcv,lt3,lb,pg,ob:[],P:[],fk:'',lbl:'',st:{az:PI/2,el:.95,d:6.8,cur:6.8,tx:2.5,ty:0,tz:-2,azo:0,dc:1.2}}}
+/* Әр кадрда 3D сахнаны деректермен синхрондайды */
+function r3d(st,fo,sh){const Q=T3,tn=performance.now()/1000,now=performance.now();
+ const fk=fo.a+':'+fo.k+':'+show.ex;if(fk!==Q.fk){Q.fk=fk;const g=Q.fc.getContext('2d'),w=32;g.fillStyle='#0a0f20';g.fillRect(0,0,640,512);for(let c=0;c<NC;c++){const x=(c%NX)*w,y=(NY-1-(c/NX|0))*w;if(fo.r.L[c]>.6)g.fillStyle='rgba(70,110,255,.8)';else if(fo.r.seen[c])g.fillStyle='rgba(70,125,118,.55)';else if(show.ex&&fo.r.exp[c])g.fillStyle='rgba(120,200,255,.25)';else continue;g.fillRect(x,y,w,w)}
+  g.strokeStyle='rgba(120,140,200,.2)';for(let i=0;i<=NX;i++){g.beginPath();g.moveTo(i*w,0);g.lineTo(i*w,512);g.stroke()}for(let i=0;i<=NY;i++){g.beginPath();g.moveTo(0,i*w);g.lineTo(640,i*w);g.stroke()}Q.ft.needsUpdate=true}
+ sh.forEach((o,i)=>{let e=Q.ob[i];const k=o.k;if(!e||e.k!==k){if(e)Q.sc.remove(e.m);const m=new THREE.Mesh(k==='r'?new THREE.BoxGeometry(1,1,1):new THREE.CylinderGeometry(1,1,1,32),new THREE.MeshStandardMaterial({roughness:.6}));m.castShadow=true;m.receiveShadow=true;Q.sc.add(m);e=Q.ob[i]={m,k}}
+  const m=e.m;m.visible=true;m.material.color.set(o.t0?0xff5a4d:o.mv?0xffc23d:0x8c98b4);if(k==='r'){m.scale.set(o.w,.4,o.h);m.position.set(o.x+o.w/2,.2,-(o.y+o.h/2))}else{m.scale.set(o.r,.4,o.r);m.position.set(o.x,.2,-o.y)}});
+ for(let i=sh.length;i<Q.ob.length;i++)Q.ob[i].m.visible=false;
+ for(const s of st){const R=Q.rb[s.a],v=!!show[s.a];R.g.visible=v;Q.tr[s.a].visible=v;Q.pp[s.a].visible=v;if(!v)continue;const th=s.th;R.g.position.set(s.mx,0,-s.my);R.g.rotation.y=th;const ph=(s.mx*Math.cos(th)+s.my*Math.sin(th))/.045;R.wh.forEach(w=>w.rotation.z=-ph);R.hd.rotation.y=hh(s);R.led.material.emissiveIntensity=Math.sin(tn*6)>0?1:.1;
+  const Rr=data[s.a].R,pa=Q.tr[s.a].geometry.attributes.position;let n=0;for(let i=0;i<=s.k&&n<899;i++)pa.setXYZ(n++,cxm(Rr[i].pos),.012,-cym(Rr[i].pos));pa.setXYZ(n++,s.mx,.012,-s.my);pa.needsUpdate=true;Q.tr[s.a].geometry.setDrawRange(0,n);
+  const pth=s.r.path||[],qa=Q.pp[s.a].geometry.attributes.position;let q=0;for(let i=0;i<pth.length&&q<399;i++)qa.setXYZ(q++,cxm(pth[i]),.03,-cym(pth[i]));qa.needsUpdate=true;Q.pp[s.a].geometry.setDrawRange(0,q)}
+ const th=fo.th,a=th+hh(fo),hx=fo.mx+Math.cos(th)*.17,hy=fo.my+Math.sin(th)*.17,r=cast(hx,hy,a,sh),d=r.d,ht=r.hit>=0||r.wall,Y0=.13;
+ Q.cone.visible=!!show.us;Q.cone.position.set(hx,Y0,-hy);Q.cone.rotation.y=a;Q.cone.scale.set(d,.268*d,.268*d);
+ const u=(tn*.8)%2;Q.wv.forEach((w,k)=>{let p=-1,col=0x8cebff,o=0;if(show.us){if(u<1){p=u*d-k*.08;o=(1-u)*(1-k*.3)}else if(ht){const ww=u-1;p=(1-ww)*d+k*.07;col=0xffaf3c;o=(1-ww)*(1-k*.3);if(p>d)p=-1}}
+  w.visible=p>.02;if(w.visible){w.position.set(hx,Y0,-hy);w.rotation.y=a;w.scale.setScalar(p);w.material.color.set(col);w.material.opacity=o*.55}});
+ Q.hit.visible=ht;Q.fr.visible=false;if(ht){Q.hit.position.set(r.x,Y0,-r.y);if(u>=1&&u<1.3){const ww=(u-1)/.3;Q.fr.visible=true;Q.fr.position.set(r.x,.02,-r.y);Q.fr.scale.setScalar(.04+ww*.3);Q.fr.material.opacity=1-ww}}
+ const rp=Q.rl.geometry.attributes.position;rp.setXYZ(0,hx,Y0,-hy);rp.setXYZ(1,r.x,Y0,-r.y);rp.needsUpdate=true;Q.rl.geometry.setDrawRange(0,2);
+ if(show.pt&&ht&&(!Q.P.length||now-Q.P[Q.P.length-1].b>90)){Q.P.push({x:r.x,y:r.y,b:now});if(Q.P.length>300)Q.P.shift()}
+ const D=Q.dm||(Q.dm=new THREE.Object3D());for(let i=0;i<300;i++){const p=Q.P[i],k=p&&show.pt?Math.max(0,1-(now-p.b)/2500):0;D.position.set(p?p.x:0,Y0,p?-p.y:0);D.scale.setScalar(k||.0001);D.updateMatrix();Q.pg.setMatrixAt(i,D.matrix)}Q.pg.instanceMatrix.needsUpdate=true;
+ const lx=ht?r.d.toFixed(2)+' м':'> 2 м';if(lx!==Q.lbl){Q.lbl=lx;const g=Q.lcv.getContext('2d');g.clearRect(0,0,160,52);g.fillStyle='rgba(10,14,26,.9)';g.strokeStyle='#8ea0c8';g.beginPath();g.roundRect(2,2,156,48,12);g.fill();g.stroke();g.fillStyle='#fff';g.font='bold 26px system-ui';g.textAlign='center';g.fillText(lx,80,36);Q.lt3.needsUpdate=true}
+ Q.lb.position.set(r.x,.3,-r.y);
+ const S=Q.st,md=$('cm').value,ch=md==='chase';
+ if(ch){S.tx+=(fo.mx-S.tx)*.15;S.tz+=(-fo.my-S.tz)*.15;S.az=la(S.az,PI-th+S.azo,.12)}else{S.tx+=(2.5-S.tx)*.1;S.tz+=(-2-S.tz)*.1;if(md==='top'){S.el=1.5;S.az=la(S.az,PI/2,.15)}}
+ S.cur+=((ch?S.dc:S.d)-S.cur)*.1;const ce=Math.cos(S.el);Q.cam.position.set(S.tx+S.cur*ce*Math.cos(S.az),S.cur*Math.sin(S.el)+(ch?.05:0),S.tz+S.cur*ce*Math.sin(S.az));Q.cam.lookAt(S.tx,ch?.06:0,S.tz);Q.r.render(Q.sc,Q.cam)}
+$('v3b').onclick=()=>{if(!v3){try{if(!T3)init3d()}catch(e){console.error(e);$('v3b').textContent='3D жоқ (WebGL)';return}}v3=!v3;$('cv').style.display=v3?'none':'block';$('c3').style.display=v3?'block':'none';$('cm').style.display=v3?'':'none';$('v3b').textContent=v3?'▦ 2D':'🧊 3D';frame()};
+$('cm').onchange=()=>{if(!T3)return;const S=T3.st,m=$('cm').value;S.azo=0;S.el=m==='chase'?.42:m==='top'?1.5:.95;if(m==='free')S.az=PI/2};
+setTimeout(()=>$('v3b').click(),50);
+/* Дифференциалды жетек: (4),(5) теңдеулерінен доңғалақ жылдамдықтары. B=0.23 м (доңғалақ аралығы), RW=0.045 м (радиус) */
+function wheels(f){const R=data[f.a].R,r=R[f.k],n=R[f.k+1],B=.23,RW=.045;let v=0,w=0;
+ if(n&&n.t>r.t){const d=Math.hypot(cxm(n.pos)-cxm(r.pos),cym(n.pos)-cym(r.pos)),da=((n.th-r.th+3*PI)%(2*PI))-PI;
+  if(d>0||Math.abs(da)>1e-6){if(t-r.t<Math.abs(da)/1.6)w=Math.sign(da)*1.6;else if(d>0)v=V}}
+ return{v,w,r:(v+w*B/2)/RW,l:(v-w*B/2)/RW}}
+function frame(){const g=$('cv').getContext('2d');g.fillStyle='#0b1226';g.fillRect(0,0,660,520);
+ const st=AL.map(a=>({a,...at(a)})),fo=st.find(s=>show[s.a])||st[0],sh=WF(t);
+ g.fillStyle='#0a0f20';g.fillRect(X(0),Y(4),5*PM,4*PM);if(show.tr)for(const o of sh)shp(g,o);
+ const cs=CELL*PM;for(let c=0;c<NC;c++){const x=X((c%NX)*CELL),y=Y(((c/NX|0)+1)*CELL);if(fo.r.L[c]>.6)g.fillStyle='rgba(70,110,255,.7)';else if(fo.r.seen[c])g.fillStyle='rgba(70,125,118,.4)';else if(show.ex&&fo.r.exp[c])g.fillStyle='rgba(255,255,255,.1)';else continue;g.fillRect(x,y,cs,cs)}
+ if(show.ex){g.fillStyle='rgba(120,200,255,.2)';for(let c=0;c<NC;c++)if(fo.r.exp[c])g.fillRect(X((c%NX)*CELL),Y(((c/NX|0)+1)*CELL),cs,cs)}
+ g.strokeStyle='rgba(120,140,200,.14)';g.lineWidth=1;for(let i=0;i<=20;i++){g.beginPath();g.moveTo(X(i*CELL),Y(0));g.lineTo(X(i*CELL),Y(4));g.stroke()}for(let i=0;i<=16;i++){g.beginPath();g.moveTo(X(0),Y(i*CELL));g.lineTo(X(5),Y(i*CELL));g.stroke()}
+ g.strokeStyle='#8a94b0';g.lineWidth=5;g.strokeRect(X(0),Y(4),5*PM,4*PM);g.fillStyle='#8ea0c8';g.font='13px system-ui';
+ for(let i=0;i<=10;i++)g.fillText((i/2).toFixed(1),X(i/2)-9,Y(0)+24);for(let i=0;i<=8;i++)g.fillText((i/2).toFixed(1),6,Y(i/2)+4);
+ const sx=X(cxm(S)),sy=Y(cym(S)),gx=X(cxm(G)),gy=Y(cym(G));g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.arc(sx,sy,9,0,7);g.stroke();g.strokeStyle='#ff5a4d';g.setLineDash([5,4]);g.beginPath();g.arc(gx,gy,16,0,7);g.stroke();g.setLineDash([]);g.fillStyle='#ff5a4d';g.fillRect(gx-1,gy-26,2,26);g.beginPath();g.moveTo(gx+1,gy-26);g.lineTo(gx+16,gy-21);g.lineTo(gx+1,gy-16);g.fill();
+ for(const s of st){if(!show[s.a])continue;const r=s.r,px=X(cxm(r.pos)),py=Y(cym(r.pos));g.fillStyle=COL[s.a]+'24';g.beginPath();g.moveTo(px,py);for(const q of r.rays)g.lineTo(X(q.x),Y(q.y));g.closePath();g.fill()}
+ const LW={dj:7,as:4,dl:2};
+ for(const s of st){if(!show[s.a])continue;if(s.r.path){g.strokeStyle=COL[s.a];g.globalAlpha=.6;g.lineWidth=2.5;g.setLineDash([7,6]);g.beginPath();s.r.path.forEach((c,i)=>{const x=X(cxm(c)),y=Y(cym(c));i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke();g.setLineDash([]);g.globalAlpha=1}
+  const R=data[s.a].R;g.strokeStyle=COL[s.a];g.lineWidth=LW[s.a];g.globalAlpha=.9;g.beginPath();for(let i=0;i<=s.k;i++){const x=X(cxm(R[i].pos)),y=Y(cym(R[i].pos));i?g.lineTo(x,y):g.moveTo(x,y)}g.lineTo(X(s.mx),Y(s.my));g.stroke();g.globalAlpha=1}
+ const rr=fo.r,rx=cxm(rr.pos),ry=cym(rr.pos);
+ [['f',0],['l',1],['r',-1]].forEach(([k,m])=>{const q=rr.rd[k];if(!q.h&&k!=='f')return;g.strokeStyle='rgba(255,255,255,.75)';g.lineWidth=1.5;g.beginPath();g.moveTo(X(rx),Y(ry));g.lineTo(X(q.x),Y(q.y));g.stroke();if(q.h){g.fillStyle='#fff';g.beginPath();g.arc(X(q.x),Y(q.y),3.5,0,7);g.fill()}tag(g,X(q.x)+6,Y(q.y)-12,q.h?q.d.toFixed(2)+' м':'> 2 м')});
+ for(const s of st){if(!show[s.a])continue;robot(g,s,sh,s===fo)}
+ const m=Math.min(...['f','l','r'].map(k=>rr.rd[k].h?rr.rd[k].d:9)),rk=m<.5?['жоғары','#ff5a4d']:m<1?['орташа','#ffa63d']:['төмен','#2ed39a'],q=rr.rd.f;
+ const wv=wheels(fo);const hh=`t = <b>${t.toFixed(1)} с</b> · ${SN[sc]} · <span style="color:${COL[fo.a]}">${NAME[fo.a]}</span><br>Нақты орын: x ${(fo.mx).toFixed(2)}, y ${(fo.my).toFixed(2)}, θ ${((fo.th*180/PI%360+360)%360).toFixed(0)}°<br>Күйі: <b>${rr.state}</b> · HC-SR04: <b>${q.h?q.d.toFixed(2)+' м':'> 2 м'}</b>${q.h?' (эхо '+(2*q.d/343*1000).toFixed(1)+' мс)':''} (сол ${rr.rd.l.h?rr.rd.l.d.toFixed(2):'> 2'}, оң ${rr.rd.r.h?rr.rd.r.d.toFixed(2):'> 2'})<br>Қауіп R: <b style="color:${rk[1]}">${rk[0]}</b> · ең жақын кедергі ${m<9?m.toFixed(2)+' м':'> 2 м'}<br>d_min ${fo.r.dmin.toFixed(2)} м · N_c ${fo.r.Nc}<br>v ${wv.v.toFixed(2)} м/с · ω ${wv.w.toFixed(2)} рад/с · ω_R ${wv.r.toFixed(1)} · ω_L ${wv.l.toFixed(1)} рад/с<br>`+st.filter(s=>show[s.a]).map(s=>`<span style="color:${COL[s.a]}">●</span> ${NAME[s.a]}: түйін ${s.r.n} · tₚ ${s.r.tp.toFixed(2)} мс · қайта жоспар. ${s.r.rep}`).join('<br>');if(hh!==lh){lh=hh;$('hud').innerHTML=hh}
+ $('tl').textContent=`${t.toFixed(1)} / ${T.toFixed(1)} с`;if(lc!==t){lc=t;chart('c1','n');chart('c2','tp')}if(v3){try{r3d(st,fo,sh)}catch(e){console.error(e);v3=0;$('cv').style.display='block';$('c3').style.display='none';$('cm').style.display='none';$('v3b').textContent='3D қате'}}}
+function chart(id,key){const c=$(id),g=c.getContext('2d'),w=600,h=240,pd=40;g.clearRect(0,0,w,h);let mx=1e-9;for(const a of AL)mx=Math.max(mx,data[a].R.at(-1)[key]);
+ g.strokeStyle='#223058';g.fillStyle='#8ea0c8';g.font='13px system-ui';g.lineWidth=1;for(let i=0;i<=4;i++){const y=h-pd-(h-2*pd)*i/4;g.beginPath();g.moveTo(pd,y);g.lineTo(w-10,y);g.stroke();g.fillText((mx*i/4).toFixed(key==='tp'?2:0),2,y+4)}
+ g.fillText('0 с',pd,h-14);g.fillText(T.toFixed(0)+' с',w-44,h-14);
+ for(const a of AL){if(!show[a])continue;g.strokeStyle=COL[a];g.lineWidth=2.5;g.beginPath();data[a].R.forEach((r,i)=>{const x=pd+(w-pd-10)*r.t/T,y=h-pd-(h-2*pd)*r[key]/mx;i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke()}
+ g.strokeStyle='#cfd6ea';const x=pd+(w-pd-10)*t/T;g.beginPath();g.moveTo(x,10);g.lineTo(x,h-pd);g.stroke()}
+function tbl(){$('tb').innerHTML='<tr><th>Алгоритм</th><th>L, м</th><th>tₚ, мс</th><th>Tₘ, с</th><th>Түйін</th><th>Қайта жоспар.</th><th>e_g, м</th><th>d_min, м</th><th>N_c</th><th>E, Дж</th></tr>'+AL.map(a=>{const r=data[a].res;return`<tr><td style="color:${COL[a]}">${NAME[a]}</td><td>${r.L.toFixed(2)}</td><td>${r.tp.toFixed(2)}</td><td>${r.Tm.toFixed(1)}</td><td>${r.n}</td><td>${r.rep}</td><td>${r.eg.toFixed(2)}</td><td>${r.dmin.toFixed(2)}</td><td>${r.Nc}</td><td>${r.E.toFixed(0)}</td></tr>`}).join('')}
+function expTbl(){let h='<tr><th>Сценарий</th><th>Алгоритм</th><th>L, м</th><th>tₚ, мс</th><th>Түйін</th><th>Қайта жоспар.</th><th>d_min, м</th><th>N_c</th><th>E, Дж</th><th>Нақты L, м</th></tr>';
+ [0,1,2,3].forEach(q=>{const W=worldFor(q,seed);for(const a of AL){const r=run(a,W).res;h+=`<tr><td>S${q+1}</td><td>${NAME[a]}</td><td>${r.L.toFixed(2)}</td><td>${r.tp.toFixed(2)}</td><td>${r.n}</td><td>${r.rep}</td><td>${r.dmin.toFixed(2)}</td><td>${r.Nc}</td><td>${r.E.toFixed(0)}</td><td>[өлшеу]</td></tr>`}});$('et').innerHTML=h}
+/* Барлық алгоритмдерді іске қосып, нәтижелерді жаңартады */
+function compute(keep){PINGS.length=0;lc=-1;lh='';if(T3){T3.fk='';T3.P.length=0}WF=worldFor(sc,seed);data={};for(const a of AL)data[a]=run(a,WF);T=Math.max(...AL.map(a=>data[a].R.at(-1).t))+1;if(keep!==1){t=0;play=false;$('pl').textContent='▶'}t=Math.min(t,T);$('sl').max=T;$('sl').value=t;tbl();frame()}
+document.querySelectorAll('.sc').forEach(b=>b.onclick=()=>{document.querySelectorAll('.sc').forEach(x=>x.classList.remove('on'));b.classList.add('on');sc=+b.dataset.s;$('ed').style.display=sc===4?'flex':'none';$('cv').classList.toggle('ed',sc===4);compute()});
+document.querySelectorAll('#nv button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#nv button').forEach(x=>x.classList.remove('on'));b.classList.add('on');document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x.id===b.dataset.t))});
+document.querySelectorAll('.lg input').forEach(c=>c.onchange=()=>{show[c.dataset.a]=c.checked?1:0;frame()});
+$('pl').onclick=()=>{if(t>=T)t=0;play=!play;$('pl').textContent=play?'⏸':'▶'};$('rs').onclick=()=>{t=0;$('sl').value=0;frame()};
+$('sl').oninput=()=>{t=+$('sl').value;frame()};$('sp').onchange=()=>spd=+$('sp').value;
+$('go').onclick=()=>{seed=Math.max(1,+$('sd').value|0);compute();expTbl()};
+function loop(now){const dt=Math.min((now-last)/1000,.1);last=now;if(play){t+=dt*spd*.5;if(t>=T){t=T;play=false;$('pl').textContent='▶'}$('sl').value=t}frame();requestAnimationFrame(loop)}
+let tool='w',dn=null;
+document.querySelectorAll('#ed [data-tl]').forEach(b=>b.onclick=()=>{document.querySelectorAll('#ed [data-tl]').forEach(x=>x.classList.remove('on'));b.classList.add('on');tool=b.dataset.tl});
+const pt=e=>{const r=$('cv').getBoundingClientRect(),k=660/r.width;return[((e.clientX-r.left)*k-OX)/PM,4-((e.clientY-r.top)*k-OY)/PM]};
+$('cv').onpointerdown=e=>{if(sc!==4)return;dn=pt(e);$('cv').setPointerCapture(e.pointerId)};
+$('cv').onpointerup=e=>{if(sc!==4||!dn)return;const[x,y]=pt(e),[x0,y0]=dn,dd=Math.hypot(x-x0,y-y0);dn=null;
+ if(x0<0||x0>5||y0<0||y0>4)return;
+ if(tool==='x'){const i=USER.findIndex(o=>dS(x,y,o)<.08);if(i>=0){USER.splice(i,1);compute(1)}return}
+ let o;
+ if(tool==='c')o={k:'c',x:x0,y:y0,r:dd<.1?.3:Math.max(.15,Math.min(.8,dd))};
+ else if(tool==='s')o={k:'r',x:x0-.2,y:y0-.2,w:.4,h:.4};
+ else{const dx=x-x0,dy=y-y0;if(Math.abs(dx)>=Math.abs(dy)){const l=Math.max(.5,Math.abs(dx));o={k:'r',x:dx>=0?x0:x0-l,y:y0-.1,w:l,h:.2}}else{const l=Math.max(.5,Math.abs(dy));o={k:'r',x:x0-.1,y:dy>=0?y0:y0-l,w:.2,h:l}}}
+ if(o.k==='r'){o.x=Math.max(0,o.x);o.y=Math.max(0,o.y);o.w=Math.min(o.w,5-o.x);o.h=Math.min(o.h,4-o.y)}
+ if(dS(cxm(S),cym(S),o)<.35||dS(cxm(G),cym(G),o)<.35){$('em').textContent='Бастау не мақсат нүктесіне тым жақын, басқа жерге қой.';return}
+ if(t>.5)o.t0=+t.toFixed(1);USER.push(o);compute(1)};
+$('clr').onclick=()=>{USER.length=0;compute(1)};
+$('cp').onclick=()=>{USER.length=0;DEFS[0].forEach(o=>USER.push({...o}));compute(1)};
+/* ---------- Параметр панелі ---------- */
+const DEF={sx:.63,sy:.63,gx:4.63,gy:3.63,pv:.2,pr:2,pc:.17,ps:0,pd:0,pw:1};
+function applyParams(){const n=i=>+$(i).value,cl=(v,a,b)=>Math.min(b,Math.max(a,isNaN(v)?a:v));
+ const s0=cellOf(cl(n('sx'),.1,4.9),cl(n('sy'),.1,3.9)),g0=cellOf(cl(n('gx'),.1,4.9),cl(n('gy'),.1,3.9));
+ if(s0===g0){$('pmsg').textContent='Бастау мен мақсат бір ұяшықта';return}
+ S=s0;G=g0;V=cl(n('pv'),.05,1);RG=cl(n('pr'),.5,4);RC=cl(n('pc'),.05,.24);SIG=cl(n('ps'),0,10)/100;DROP=cl(n('pd'),0,50)/100;HW=cl(n('pw'),1,5);
+ $('sx').value=cxm(S).toFixed(3);$('sy').value=cym(S).toFixed(3);$('gx').value=cxm(G).toFixed(3);$('gy').value=cym(G).toFixed(3);
+ if(T3){const[a,b,c,d]=T3.mk;a.position.set(cxm(S),.006,-cym(S));b.position.set(cxm(G),.006,-cym(G));c.position.set(cxm(G),.2,-cym(G));d.position.set(cxm(G)+.07,.35,-cym(G))}
+ compute();expTbl();
+ const bad=AL.filter(a=>!data[a].res.ok);$('pmsg').textContent=bad.length?'Мақсатқа жетпеген: '+bad.map(a=>NAME[a]).join(', '):'Қолданылды'}
+$('ap').onclick=applyParams;$('ad').onclick=()=>{for(const k in DEF)$(k).value=DEF[k];applyParams()};
+/* ---------- R_s: сәтті орындалған тапсырмалар үлесі (10 seed) ---------- */
+$('bt').onclick=async()=>{const b=$('bt');b.disabled=true;let h='<tr><th>Сценарий</th><th>Алгоритм</th><th>R_s, %</th><th>L орт., м</th><th>tₚ орт., мс</th><th>d_min орт., м</th><th>N_c орт.</th></tr>';
+ for(let q=0;q<4;q++)for(const a of AL){let ok=0,L=0,tp=0,dm=0,nc=0;for(let k=0;k<10;k++){const r=run(a,worldFor(q,seed+k)).res;if(r.ok&&r.Nc===0)ok++;L+=r.L;tp+=r.tp;dm+=r.dmin;nc+=r.Nc;await new Promise(z=>setTimeout(z,0))}
+  h+=`<tr><td>S${q+1}</td><td>${NAME[a]}</td><td>${ok*10}</td><td>${(L/10).toFixed(2)}</td><td>${(tp/10).toFixed(2)}</td><td>${(dm/10).toFixed(2)}</td><td>${(nc/10).toFixed(1)}</td></tr>`;$('bs').innerHTML=h}
+ b.disabled=false};
+/* ---------- Код беті ---------- */
+$('src').textContent=[...document.scripts].find(x=>!x.src).textContent;
+$('cc').onclick=async()=>{try{await navigator.clipboard.writeText($('src').textContent);$('cs').textContent='Көшірілді'}catch(e){const r=document.createRange();r.selectNodeContents($('src'));getSelection().removeAllRanges();getSelection().addRange(r);$('cs').textContent='Таңдалды: Көшіру батырмасын басыңыз'}};
+compute();expTbl();requestAnimationFrame(loop);
+</script></body></html>
